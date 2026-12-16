@@ -6,7 +6,7 @@ For a quick preview without credentials, open [demo.html](demo.html) locally in 
 
 ## Start the dashboard
 
-Use Docker with the Compose plugin on Linux. Run the commands from the `aws-visualizer` directory. The first build downloads Python and Boto3. The host AWS CLI is optional for users who already have configured credentials.
+Use Docker with the Compose plugin on Linux. Run the commands from the `aws-topology` directory. The first build downloads Python and Boto3. The host AWS CLI is optional for users who already have configured credentials.
 
 ```sh
 mkdir -p "$HOME/.aws"
