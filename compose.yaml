@@ -1,0 +1,28 @@
+services:
+  visualizer:
+    build:
+      context: .
+      network: host
+    image: aws-visualizer
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    environment:
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_SESSION_TOKEN
+      - AWS_DEFAULT_REGION
+      - AWS_PROFILE
+    volumes:
+      - type: bind
+        source: ${AWS_DIR:-${HOME}/.aws}
+        target: /tmp/.aws
+        read_only: true
+        bind:
+          create_host_path: false

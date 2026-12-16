@@ -1,0 +1,386 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS Topology</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f6f8fc;--panel:#fff;--ink:#19283f;--muted:#65758c;--border:#dfe5ef;--accent:#5146cf;--soft:#eeedff;--shadow:0 3px 10px #2339590a}
+.dark{--bg:#111b2b;--panel:#18263a;--ink:#edf1fa;--muted:#abbcd4;--border:#324359;--accent:#b0a2ff;--soft:#303054;color-scheme:dark}
+body{margin:0;font:14px/1.5 Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header,nav,#tools,#tabs,.row,.brand,summary{display:flex;align-items:center;gap:10px}
+header{padding:0 26px;height:68px;border-bottom:1px solid var(--border);background:var(--panel)}
+.brand{font-size:19px;font-weight:750;letter-spacing:-.7px;margin-right:26px;white-space:nowrap}
+#tabs{gap:20px;height:100%}#tabs button{border:0;border-radius:0;height:100%;background:none;color:var(--muted);padding:0 4px;border-bottom:3px solid transparent}
+#tabs button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+button,input,select,summary{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--border);padding:8px 12px;border-radius:9px;max-width:100%;min-width:0}
+button,summary,select{font-size:13px;font-weight:550;cursor:pointer}button:hover,summary:hover{background:var(--soft);color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}button.primary{background:#5548d9;color:white;border-color:transparent;padding-inline:17px}
+.primary:hover{background:#463abb}.push{margin-left:auto}
+#theme{font-size:19px;line-height:20px;padding:8px 10px}
+#scope{max-width:235px}#region{font-size:11px;letter-spacing:.4px;color:var(--accent);background:var(--soft);padding:4px 10px;border-radius:20px;font-weight:650}
+main{display:grid;grid-template-columns:255px minmax(0,1fr);height:calc(100dvh - 68px);min-height:620px}
+aside{background:var(--panel);border-right:1px solid var(--border);padding:22px 15px;overflow:auto;overflow-wrap:anywhere}
+h2,h3,p,dl{margin:0}h2{font-size:21px;letter-spacing:-.65px}h3{font-size:15px}p,dt,small{color:var(--muted);font-size:13px}
+#query{width:100%;background:var(--bg);margin:15px 0 10px;font-size:13px}
+#kind,#vpc{width:100%;margin-bottom:15px}
+#resources button{display:flex;gap:10px;align-items:center;width:100%;border:none;text-align:left;padding:8px;font-size:13px}
+#resources img{width:23px;border-radius:5px}#resources span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#resources small{margin-left:auto;font-size:12px}
+#resources .active{background:var(--soft);color:var(--accent)}
+#resources .row{margin:12px 0 6px}#resources .row button{width:auto}
+#info:not(:empty){padding:15px 5px;border-bottom:1px solid var(--border);margin-bottom:10px}
+#info{max-height:32vh;overflow:auto}dt,.eyebrow{font-size:10px;letter-spacing:1px;text-transform:uppercase;font-weight:700;color:var(--muted);margin-top:12px}
+dd{margin:3px 0;font-size:12px}
+article{min-width:0;padding:23px 25px;display:flex;flex-direction:column;background:var(--bg);overflow:auto}
+article:fullscreen{padding:24px}nav{margin-bottom:18px;flex-wrap:wrap}
+#board{position:relative;background:var(--panel);border:1px solid var(--border);border-radius:15px;overflow:hidden;box-shadow:var(--shadow);flex:1;min-height:435px;display:flex;flex-direction:column}
+#canvas{overflow:auto;flex:1}#canvas.diagram{overflow:hidden;touch-action:none;cursor:grab;min-height:0}
+svg{display:block}.node{cursor:pointer}.node:hover rect:first-of-type,.node:focus rect:first-of-type,g[tabindex]:hover rect:first-of-type{stroke:#8174ed;stroke-width:2}
+#tools{border-top:1px solid var(--border);padding:10px 13px;gap:6px;flex-wrap:wrap}
+#tools button{padding:5px 10px;font-size:12px}#tools small{font-size:12px}
+#tools .line{display:inline-block;width:20px;border-top:2px solid #8279dc;margin:0 4px 3px 8px}
+#tools .dashed{border-top:2px dashed #cf8736}
+#trail{padding:12px 17px;border-bottom:1px solid var(--border);gap:8px;display:flex;align-items:center;color:var(--muted);font-size:13px;flex-wrap:wrap}
+#trail button{padding:4px 9px;color:var(--accent);background:var(--soft);border:none}
+#trail strong{color:var(--ink)}#trail span{overflow-wrap:anywhere}
+details{position:relative}summary{list-style:none}details>div{position:absolute;top:44px;right:0;background:var(--panel);box-shadow:0 8px 25px #17213a22;border:1px solid var(--border);border-radius:10px;padding:6px;z-index:10;width:145px}
+details button{display:block;width:100%;border:0;text-align:left}
+dialog{padding:25px;width:min(450px,94vw);background:var(--panel);color:var(--ink);border:none;border-radius:16px}
+dialog::backdrop{background:#10193070}dialog label{display:block;margin:20px 0 6px}dialog select{width:100%}dialog .row{margin-top:20px}
+#errors:not(:empty){white-space:pre-wrap;max-height:100px;overflow:auto;background:#fff3df;color:#854710;padding:10px 20px}
+section{display:flex;gap:7px;flex-wrap:wrap;padding:14px;border-bottom:1px solid var(--border)}
+section button{max-width:100%;overflow-wrap:anywhere;text-align:left}section button:first-child{background:var(--soft);color:var(--accent)}
+[hidden]{display:none!important}
+@media(max-width:1040px){header{padding:0 12px}.brand{margin-right:0}#tabs{gap:8px}#scope{max-width:150px}main{grid-template-columns:215px minmax(0,1fr)}article{padding:16px}}
+@media(max-width:820px){header{flex-wrap:wrap;height:auto;padding:10px;gap:6px}#tabs{order:9;width:100%;height:38px;justify-content:center}main{display:flex;flex-direction:column;height:auto}aside{max-height:200px;padding:10px}#resources{display:flex;overflow:auto}#resources button{min-width:145px}#resources .row{flex-shrink:0}#query,#kind,#vpc{width:48%;margin:6px 1%}article{height:78vh;min-height:620px;padding:10px}#scope{max-width:125px}#tools small{width:100%}h2{font-size:18px}#info:not(:empty){max-height:86px;overflow:auto}}
+#switchRegion{flex-shrink:0;color:var(--accent);background:var(--soft)}
+#reload{font-size:18px;padding:4px 9px}
+@media(max-width:1120px){header{flex-wrap:wrap;height:auto;padding:10px 12px}#tabs{order:9;width:100%;height:36px;justify-content:center}main{height:calc(100dvh - 105px)}}
+@media(max-width:820px){main{height:auto}}
+#eks{flex:none;max-height:38vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:14px 18px;margin-bottom:14px}
+#eks .row{flex-wrap:wrap;margin-bottom:8px}#eks table{width:100%;font-size:13px;text-align:left;border-collapse:collapse}
+#eks table+.row{margin-top:18px}#eks th,#eks td{padding:9px 10px;border-bottom:1px solid var(--border)}
+#eks th{font-weight:550;white-space:nowrap;color:var(--muted);background:var(--bg);font-size:12px}
+#eks button{color:var(--accent);border:0;padding:0;text-align:left;overflow-wrap:anywhere}
+#eks td small{display:block;font-size:11px}#eks .spot,#eks .capacity{padding:3px 7px;background:var(--soft);color:var(--accent);border-radius:6px;white-space:nowrap;font-size:12px}
+#eks .spot{color:#006a53;background:#daf7ed}
+</style>
+<header>
+<div class="brand"><svg width="33" height="33" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#5548d9"/><path d="M5 12L16 6L27 12L16 18Z" fill="white"/><path d="M6 17L16 22L26 17M6 21L16 26L26 21" stroke="#c9c4ff" stroke-width="2" fill="none"/></svg>AWS Topology</div>
+<div id="tabs"><button data-view="graph">Architecture</button><button data-view="vpc">VPC topology</button><button data-view="list">Inventory</button></div>
+<select class="push" id="scope" aria-label="AWS profile and account"></select>
+<select id="switchRegion" aria-label="AWS region" title="Select AWS region · ✓ already scanned"></select>
+<button hidden id="reload" aria-label="Refresh current region" title="Refresh current region">↻</button>
+<button id="theme" aria-label="Toggle color scheme" title="Toggle color scheme">☾</button>
+<button class="primary" hidden id="controls" onclick="el('discovery').showModal()">Discover AWS</button>
+</header>
+<dialog id="discovery"><h2>Discover infrastructure</h2>
+<label for="profiles">AWS profiles</label><select multiple size="4" id="profiles"><option selected value="">Default credentials</option></select>
+<p>Hold Ctrl or ⌘ to select multiple profiles.</p>
+<label for="regions">Region</label><select id="regions"><option value="all">All enabled regions</option></select>
+<div class="row"><button onclick="el('discovery').close()">Close</button><button class="primary push" disabled id="scan">Start discovery</button></div><p id="status" role="status"></p></dialog>
+<div id="errors"></div>
+<main><aside><div class="row"><h3>Resources</h3><small class="push" id="total"></small></div>
+<input type="search" id="query" placeholder="Search by name, IP or ID" aria-label="Find resources"><select id="kind" aria-label="Service"></select><select aria-label="VPC" id="vpc"></select>
+<dl id="info"></dl><div id="resources"></div></aside>
+<article><nav><div><h2 id="title"></h2><p id="counts"></p></div><small id="region" class="push"></small>
+<details id="exports"><summary>Export ↓</summary><div><button id="save">SVG image</button><button id="png">PNG image</button><button id="xml">Draw.io</button></div></details></nav>
+<div id="eks" hidden></div><div id="board"><div id="trail"></div><div id="canvas"></div>
+<div id="tools"><small><i class="line"></i> Configured <i class="line dashed"></i> Inferred</small>
+<button id="minus" class="push" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button>
+<button id="reset">Reset layout</button><button id="full">Full screen</button></div>
+</div></article></main>
+<script>
+let report=DATA_HERE,data;
+const el=id=>document.getElementById(id);
+const live=['http:','https:'].includes(location.protocol);
+let current, availableRegions=[];
+const accountKey=s=>JSON.stringify([s.account,s.profile]);
+function regionChoices(){
+ const scanned=report.snapshots.filter(s=>accountKey(s)===accountKey(current)).map(s=>s.region);
+ const names=[...new Set([...scanned,...availableRegions])].sort();
+ el('switchRegion').replaceChildren();
+ for(const name of names){
+  const cached=!report.demo&&scanned.includes(name);
+  el('switchRegion').add(new Option(name+(cached?' ✓':''),name));
+ }
+ el('switchRegion').value=current.region;
+ el('switchRegion').disabled=names.length<2;
+ el('reload').hidden=!live||report.demo;
+}
+if(live){
+ el('controls').hidden=false;
+ fetch('/options').then(r=>r.json()).then(o=>{
+  o.profiles.forEach(p=>el('profiles').add(new Option(p,p)));
+  availableRegions=o.regions;
+  availableRegions.forEach(r=>el('regions').add(new Option(r,r)));
+  el('regions').value=current.region;el('scan').disabled=false;regionChoices();
+ }).catch(()=>el('errors').textContent='Could not load AWS profiles and regions. Reload to retry.');
+}
+el('scan').onclick=()=>discover(Array.from(el('profiles').selectedOptions,x=>x.value),el('regions').value);
+el('reload').onclick=()=>discover([current.profile],current.region);
+el('switchRegion').onchange=()=>{
+ const region=el('switchRegion').value;
+ const cached=report.snapshots.find(s=>accountKey(s)===accountKey(current)&&s.region===region);
+ if(cached)return display(cached);
+ el('switchRegion').value=current.region;
+ if(report.demo){
+  el('regions').value=region;
+  el('discovery').showModal();
+ }else discover([current.profile],region);
+};
+async function scanStream(response){
+ const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+ let buffer='';
+ while(true){
+  const {value,done}=await reader.read();
+  if(done)throw Error('Discovery interrupted.');
+  const lines=(buffer+value).split('\n');
+  buffer=lines.pop();
+  for(const line of lines){
+   const event=JSON.parse(line);
+   if(event.result)return event.result;
+   if(event.preview){
+    event.preview.issues=[];
+    el('scope').replaceChildren(new Option(event.preview.account,accountKey(event.preview)));
+    display(event.preview);el('discovery').close();
+    el('switchRegion').disabled=true;
+   }
+   const status=event.region+' · '+event.done+'/'+event.total+' checks'+
+    (event.regions>1?' · region '+event.index+'/'+event.regions:'');
+   el('region').textContent='Preview · scanning '+status;
+   el('status').textContent=status;
+  }
+ }
+}
+async function discover(profiles,region){
+ if(!profiles.length){el('status').textContent='Select at least one profile.';return}
+ const previous=current;
+ const busy=['controls','scan','scope','switchRegion','reload'];
+ busy.forEach(id=>el(id).disabled=true);
+ el('controls').textContent='Scanning…';
+ el('errors').textContent='';
+ el('status').textContent='Discovering resources… Keep this page open.';
+ el('region').textContent='Scanning '+region;
+ try{
+  const resp=await fetch('/scan',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson'},
+    body:JSON.stringify({profiles,region})});
+  if(!resp.ok)throw Error(await resp.text());
+  const next=await scanStream(resp);
+  if(!next.snapshots.length)throw Error(next.errors.join('\n')||'No regions returned.');
+  const stamp=new Date().toLocaleTimeString();
+  for(const s of next.snapshots){
+   // Older servers include the profile only in the account label.
+   s.profile??=profiles.find(p=>s.account.startsWith((p||'Default')+' / '));
+   s.stamp=stamp;s.issues=next.errors;
+  }
+  const keep=report.demo?[]:report.snapshots.filter(old=>!next.snapshots.some(s=>
+   accountKey(old)===accountKey(s)&&(region==='all'||s.region===old.region)));
+  report={...next,snapshots:[...next.snapshots,...keep]};
+  refresh();el('status').textContent='';el('discovery').close();
+ }catch(e){
+  if(previous!==current){refresh();el('scope').value=accountKey(previous);display(previous)}
+  const message='Scan failed. Previous results retained. '+e.message;
+  el('status').textContent=el('errors').textContent=message;
+  showStamp();
+ }finally{
+  busy.forEach(id=>el(id).disabled=false);
+  el('controls').textContent='Discover AWS';regionChoices();
+ }
+}
+function refresh(){
+ const accounts=new Map();
+ for(const s of report.snapshots)if(!accounts.has(accountKey(s)))accounts.set(accountKey(s),s);
+ el('scope').replaceChildren();
+ for(const [key,s] of accounts)el('scope').add(new Option(s.account,key));
+ display(report.snapshots[0]||{account:'',networks:[],rows:[],region:'No results'});
+}
+el('scope').onchange=()=>{
+ const choices=report.snapshots.filter(s=>accountKey(s)===el('scope').value);
+ display(choices.find(s=>s.region===current.region)||choices[0]);
+};
+function showStamp(){
+ el('region').textContent=report.demo?'SAMPLE DATA':current.stamp?'Scanned '+current.stamp:'SNAPSHOT';
+}
+function display(snapshot){
+ current=snapshot;
+ const issues=current.issues||report.errors;
+ el('errors').textContent=issues.length?'Incomplete discovery · '+issues.length+' issues\n'+issues.join('\n'):'';
+ regionChoices();showStamp();
+ el('regions').value=current.region;
+ if(current.profile!==undefined){
+  for(const opt of el('profiles').options)opt.selected=opt.value===current.profile;
+ }
+ const global=r=>r.refs?.globalRow||['CloudFront','S3','Route 53'].includes(r.kind);
+ const source=report.snapshots.includes(snapshot)?report.snapshots.find(s=>accountKey(s)===accountKey(snapshot)):snapshot;
+ data={...snapshot,rows:[...snapshot.rows.filter(r=>!global(r)),...source.rows.filter(global)]};
+ el('total').textContent=data.rows.length+' total';
+ el('vpc').replaceChildren();el('query').value='';
+ data.networks.forEach((v,i)=>el('vpc').add(new Option(v.name+' · '+v.id,i)));
+ el('kind').replaceChildren(new Option('All services',''));
+ [...new Set(data.rows.map(r=>r.kind))].sort().forEach(k=>el('kind').add(new Option(k,k)));
+ resetGraph();
+ draw();
+}
+
+const icons=ICONS_HERE;
+icons['EKS node group']=icons.EKS;
+GRAPH_HERE
+el('kind').onchange=()=>navigate(null,el('kind').value);
+function showEks(rows){
+ const panel=el('eks');
+ panel.replaceChildren();panel.hidden=true;
+ const names=new Set(rows.map(r=>r.kind==='EKS'?r.name:r.refs?.cluster));
+ const clusters=data.rows.filter(r=>r.kind==='EKS'&&names.has(r.name));
+ if(!clusters.length)return;
+ panel.hidden=false;
+ const format=v=>Array.isArray(v)?v.join(', ')||'—':String(v??'—');
+ for(const cluster of clusters){
+  const c=cluster.refs||{};
+  const groups=data.rows.filter(r=>r.kind==='EKS node group'&&r.refs.cluster===cluster.name);
+  const profiles=data.rows.filter(r=>r.kind==='EKS Fargate profile'&&r.links[0]===cluster.name);
+  const head=document.createElement('div');head.className='row';panel.append(head);
+  caption(head,cluster.name,'h3');
+  caption(head,[c.status,c.version&&'Kubernetes '+c.version,c.vpc].filter(Boolean).join(' · '),'small');
+  caption(head,'Managed node groups · '+(c.incomplete?'incomplete':groups.length),'small').className='push';
+  if(c.incomplete)caption(panel,'Could not list all node groups. Check eks:ListNodegroups and the scan errors.','p');
+  if(!groups.length&&!c.incomplete)caption(panel,'No EKS managed node groups returned.','p');
+  if(profiles.length)caption(panel,'Fargate profiles · '+profiles.map(r=>r.name).join(', '),'p');
+  if(!groups.length)continue;
+  const table=document.createElement('table');panel.append(table);
+  const header=table.createTHead().insertRow();
+  for(const title of ['Node group','Capacity','Instance types','Min / Desired / Max','Kubernetes','Status'])caption(header,title,'th');
+  const body=table.createTBody();
+  for(const group of groups){
+   const r=group.refs,scale=r.scaling||{},row=body.insertRow();
+   const button=control(row.insertCell(),group.name,()=>{
+    view='graph';navigate(data.rows.indexOf(group)+2,group.kind);
+   });
+   button.title='Inspect '+group.name;
+   if(r.unavailable){
+    const missing=row.insertCell();missing.colSpan=5;
+    missing.textContent='Details unavailable. Check eks:DescribeNodegroup and the scan errors.';continue;
+   }
+   const capacity=caption(row.insertCell(),({ON_DEMAND:'On-Demand',SPOT:'Spot',CAPACITY_BLOCK:'Capacity Block'})[r.capacity]||format(r.capacity));
+   capacity.className=r.capacity==='SPOT'?'spot':'capacity';
+   const types=row.insertCell();
+   types.textContent=r.types?.length?format(r.types):r.template?'Launch template':'Not reported';
+   if(r.observed?.length)caption(types,'In service · '+format(r.observed),'small');
+   row.insertCell().textContent=[scale.minSize,scale.desiredSize,scale.maxSize].map(format).join(' / ');
+   row.insertCell().textContent=format(r.version);
+   const state=row.insertCell();state.textContent=format(r.status);
+   if(r.issues?.length)caption(state,format(r.issues),'small');
+  }
+ }
+}
+function inventory(){
+ const query=el('query').value.toLowerCase(),kind=el('kind').value;
+ const rows=data.rows.filter(r=>(!kind||r.kind===kind)&&[r.name,r.kind,...r.links].join(' ').toLowerCase().includes(query));
+ if(kind==='EKS'||kind==='EKS node group')showEks(rows);
+ el('title').textContent='Service relationships';
+ el('counts').textContent=rows.length+' resources · Select a related ID to filter. Includes account-wide services.';
+ const list=el('canvas');
+ for(const r of rows){
+  const line=document.createElement('section'),name=document.createElement('button');
+  name.textContent=r.kind+' · '+r.name;
+  name.onclick=()=>{
+   showEks(['EKS','EKS node group'].includes(r.kind)?[r]:[]);
+   resourceDetails(r);
+  };
+  line.append(name);
+  for(const x of r.links.filter(x=>x!==r.name)){
+   const link=document.createElement('button');link.textContent=x;
+   link.onclick=()=>{el('kind').value='';el('query').value=x;draw()};
+   line.append(link);
+  }
+  list.append(line);
+ }
+}
+function resourceDetails(r){
+ const fields=r.refs?.fields;
+ details({service:r.kind,name:r.name,...(fields&&Object.keys(fields).length?fields:{attributes:r.links.join(' / ')||'No additional metadata returned'})});
+}
+function details(obj){
+ const list=el('info');list.replaceChildren();
+ for(const [key,value] of Object.entries(obj)){
+  if(['nodes','subnets'].includes(key))continue;
+  const label=document.createElement('dt'),field=document.createElement('dd');
+  label.textContent=({ip:'Private IP',az:'Availability zone',table:'Route table',target:'IPv4 default target',gateways:'Internet gateways'})[key]||key;
+  field.textContent=String(value??'')||'—';list.append(label,field);
+ }
+}
+function draw(){
+ el('eks').hidden=true;
+ const map=view==='vpc';
+ el('canvas').scrollTo(0,0);
+ el('canvas').classList.toggle('diagram',view==='graph');
+ el('tools').hidden=el('resources').hidden=el('trail').hidden=el('png').hidden=el('xml').hidden=view!=='graph';
+ el('exports').hidden=view==='list';
+ for(const tab of el('tabs').children)tab.setAttribute('aria-pressed',tab.dataset.view===view);
+ el('canvas').replaceChildren();el('info').replaceChildren();el('counts').textContent='';
+ el('kind').hidden=map;el('save').hidden=view==='list';el('vpc').hidden=!map;el('save').disabled=false;
+ if(view==='graph')return architecture();
+ if(!map)return inventory();
+ const v=data.networks[el('vpc').value];
+ if(!v){el('title').textContent='No VPCs found';el('save').disabled=true;return}
+ details(v);
+ const rows=v.subnets, nodes=rows.flatMap(s=>s.nodes);
+ el('title').textContent=v.name+'  /  '+v.cidr;
+ el('counts').textContent=rows.length+' subnets   ·   '+nodes.filter(n=>n.kind==='EC2').length+' EC2 instances   ·   '+nodes.filter(n=>n.kind==='NAT').length+' NAT gateways';
+ const canvas=el('canvas');canvas.replaceChildren();
+ function add(parent,tag,attrs){
+  const e=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const [k,val] of Object.entries(attrs))e.setAttribute(k,val);
+  parent.append(e);return e;
+ }
+ const height=88+rows.reduce((h,s)=>h+Math.max(1,Math.ceil(s.nodes.length/2))*76+24,0);
+ const svg=add(canvas,'svg',{xmlns:'http://www.w3.org/2000/svg',width:870,height,'font-family':'Arial, sans-serif'});
+ function box(p,x,y,width,h,fill,stroke='none'){add(p,'rect',{x,y,width,height:h,rx:9,fill,stroke})}
+ function label(p,x,y,value,size=13,fill='#19334c',weight=400,max=28){
+  const t=add(p,'text',{x,y,fill,'font-size':size,'font-weight':weight});
+  t.textContent=value.length>max?value.slice(0,max-1)+'…':value;
+ }
+ const q=el('query').value.toLowerCase().trim();
+ function card(obj,x,y,w,h,color){
+  const hit=q&&Object.values(obj).some(a=>typeof a==='string'&&a.toLowerCase().includes(q));
+  const g=add(svg,'g',{tabindex:0,role:'button','aria-label':obj.name||obj.target});
+  box(g,x,y,w,h,hit?'#fff3bb':color,hit?'#eda429':'#d4dee7');
+  g.onclick=()=>details(obj);g.onkeydown=e=>{if(e.key==='Enter')details(obj)};
+  return g;
+ }
+ box(svg,0,0,870,height,'#f2f6fa');
+ label(svg,16,24,data.region+'   /   '+v.id+'   /   '+v.cidr+(report.demo?'   /   SAMPLE':''),14,'#126764',700,95);
+ ['SUBNET','RESOURCES IN SUBNET','IPv4 DEFAULT ROUTE'].forEach((t,i)=>label(svg,[16,224,680][i],54,t,11,'#586f83',700));
+ let y=66;
+ for(const s of rows){
+  const h=Math.max(1,Math.ceil(s.nodes.length/2))*76;
+  box(svg,10,y,614,h+10,'#e2eeef');
+  let g=card(s,16,y+6,190,h-2,'#f7ffff');
+  label(g,28,y+27,s.name,14,'#096567',700,19);
+  label(g,28,y+47,s.cidr);label(g,28,y+65,s.az,12);
+  s.nodes.forEach((n,i)=>{
+   const x=218+i%2*202,top=y+10+Math.floor(i/2)*76;
+   g=card(n,x,top,194,66,'white');
+   box(g,x+9,top+14,42,38,n.kind==='EC2'?'#bc520c':'#6850b9');
+   label(g,x+18,top+37,n.kind,11,'white',700);
+   label(g,x+60,top+27,n.name,13,'#183650',700,15);
+   label(g,x+60,top+47,n.ip||n.type,12);
+  });
+  const mid=y+h/2+5;
+  if(!['Unknown','No default'].includes(s.target))add(svg,'path',{d:'M624 '+mid+'h46l-6 -5m6 5l-6 5',stroke:'#62798c',fill:'none'});
+  g=card(nodes.find(n=>n.id===s.target)||s,678,mid-33,184,66,'white');
+  label(g,689,mid-6,s.target.includes('blackhole')?'Blackhole':s.target.startsWith('igw-')?'Internet gateway':s.target.startsWith('nat-')?'NAT gateway':'Default route',13,'#564494',700);
+  label(g,689,mid+15,s.target,11,'#394e65',400,26);
+  y+=h+24;
+ }
+}
+el('save').onclick=()=>{
+ if(view==='graph')return exportGraph('svg');
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(el('canvas').querySelector('svg'))],{type:'image/svg+xml'}));
+ const a=document.createElement('a');a.href=url;a.download='architecture.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+el('vpc').onchange=draw;
+el('query').oninput=()=>{resetGraph();draw()};
+el('exports').onclick=e=>{if(e.target.tagName==='BUTTON')el('exports').open=false};
+window.addEventListener('resize',()=>fit());refresh();
+</script>

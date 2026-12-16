@@ -1,0 +1,149 @@
+[
+  {
+    "name": "Production",
+    "id": "vpc-demo0",
+    "cidr": "10.0.0.0/16",
+    "gateways": [
+      "igw-demo0"
+    ],
+    "subnets": [
+      {
+        "name": "Edge / A",
+        "az": "ap-south-1a",
+        "id": "subnet-demo00",
+        "cidr": "10.0.0.0/24",
+        "table": "rtb-demo00",
+        "target": "igw-demo0",
+        "nodes": [
+          {
+            "kind": "NAT",
+            "name": "nat-a",
+            "id": "nat-demo0a",
+            "type": "public",
+            "state": "available"
+          },
+          {
+            "kind": "EC2",
+            "name": "proxy-a",
+            "id": "i-demo000",
+            "ip": "10.0.0.10",
+            "type": "t3.medium",
+            "state": "running"
+          }
+        ]
+      },
+      {
+        "name": "Edge / B",
+        "az": "ap-south-1b",
+        "id": "subnet-demo01",
+        "cidr": "10.0.1.0/24",
+        "table": "rtb-demo01",
+        "target": "igw-demo0",
+        "nodes": [
+          {
+            "kind": "NAT",
+            "name": "nat-b",
+            "id": "nat-demo0b",
+            "type": "public",
+            "state": "available"
+          },
+          {
+            "kind": "EC2",
+            "name": "proxy-b",
+            "id": "i-demo010",
+            "ip": "10.0.1.10",
+            "type": "t3.medium",
+            "state": "running"
+          }
+        ]
+      },
+      {
+        "name": "Application / A",
+        "az": "ap-south-1a",
+        "id": "subnet-demo02",
+        "cidr": "10.0.2.0/24",
+        "table": "rtb-demo02",
+        "target": "nat-demo0a",
+        "nodes": [
+          {
+            "kind": "EC2",
+            "name": "api-a",
+            "id": "i-demo020",
+            "ip": "10.0.2.10",
+            "type": "t3.medium",
+            "state": "running"
+          },
+          {
+            "kind": "EC2",
+            "name": "worker-a",
+            "id": "i-demo021",
+            "ip": "10.0.2.11",
+            "type": "t3.medium",
+            "state": "running"
+          }
+        ]
+      },
+      {
+        "name": "Application / B",
+        "az": "ap-south-1b",
+        "id": "subnet-demo03",
+        "cidr": "10.0.3.0/24",
+        "table": "rtb-demo03",
+        "target": "nat-demo0b",
+        "nodes": [
+          {
+            "kind": "EC2",
+            "name": "api-b",
+            "id": "i-demo030",
+            "ip": "10.0.3.10",
+            "type": "t3.medium",
+            "state": "running"
+          },
+          {
+            "kind": "EC2",
+            "name": "worker-b",
+            "id": "i-demo031",
+            "ip": "10.0.3.11",
+            "type": "t3.medium",
+            "state": "running"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "Sandbox",
+    "id": "vpc-demo1",
+    "cidr": "10.1.0.0/16",
+    "gateways": [
+      "igw-demo1"
+    ],
+    "subnets": [
+      {
+        "name": "Edge / A",
+        "az": "ap-south-1a",
+        "id": "subnet-demo10",
+        "cidr": "10.1.0.0/24",
+        "table": "rtb-demo10",
+        "target": "igw-demo1",
+        "nodes": [
+          {
+            "kind": "NAT",
+            "name": "nat-a",
+            "id": "nat-demo1a",
+            "type": "public",
+            "state": "available"
+          },
+          {
+            "kind": "EC2",
+            "name": "proxy-a",
+            "id": "i-demo100",
+            "ip": "10.1.0.10",
+            "type": "t3.medium",
+            "state": "running"
+          }
+        ]
+      }
+    ]
+  }
+]

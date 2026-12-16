@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.aws/
+*.pem
+*.key
+output/
+*.html
+!demo.html
+!template.html
+*.drawio
+architecture.svg
+architecture.png
